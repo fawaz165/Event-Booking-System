@@ -57,6 +57,13 @@ export function App() {
   const [addSeatsTarget, setAddSeatsTarget] = useState<EventItem | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const handleLogout = useCallback(() => {
+    setActiveTab('events');
+    setFilters(INITIAL_FILTERS);
+    setToast(null);
+    logout();
+  }, [logout]);
+
   const notify = useCallback((type: 'success' | 'error', text: string) => {
     setToast({ id: Date.now(), type, text });
   }, []);
@@ -184,7 +191,7 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onCreateEvent={() => setShowCreateModal(true)}
-        onLogout={logout}
+        onLogout={handleLogout}
         bookingsCount={activeBookingsCount}
       />
 
