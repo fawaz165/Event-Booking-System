@@ -68,6 +68,9 @@ A full-stack **Event Ticket Booking System** built with **Test-Driven Developmen
 - **Node.js v22.5+** (uses Node's built-in `node:sqlite` `DatabaseSync` module; verified on Node `v22.16.0`)
 - **npm 10+**
 
+### Quick Start on Windows
+Double-click [`start.bat`](start.bat) (or run `start.bat` from the repository root) to automatically install any missing dependencies, launch both the backend and frontend dev servers in separate terminal windows, and open `http://localhost:5173` in your browser.
+
 ### 1. Install Dependencies
 From the repository root:
 ```bash
