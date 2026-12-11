@@ -2,10 +2,14 @@ import express, { type Express } from 'express';
 import cors from 'cors';
 import type { DatabaseSync } from 'node:sqlite';
 import { UserRepository } from './repositories/userRepository.js';
+import { EventRepository } from './repositories/eventRepository.js';
 import { AuthService } from './services/authService.js';
+import { EventService } from './services/eventService.js';
 import { createAuthMiddleware } from './middleware/authMiddleware.js';
 import { AuthController } from './controllers/authController.js';
+import { EventController } from './controllers/eventController.js';
 import { createAuthRouter } from './routes/authRoutes.js';
+import { createEventRouter } from './routes/eventRoutes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export interface AppDependencies {
@@ -28,11 +32,18 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   const userRepository = new UserRepository(deps.db);
+  const eventRepository = new EventRepository(deps.db);
+
   const authService = new AuthService(userRepository, deps.jwtSecret);
-  const { requireAuth } = createAuthMiddleware(authService);
+  const eventService = new EventService(eventRepository);
+
+  const { requireAuth, requireAdmin } = createAuthMiddleware(authService);
 
   const authController = new AuthController(authService);
+  const eventController = new EventController(eventService);
+
   app.use('/api/auth', createAuthRouter(authController, requireAuth));
+  app.use('/api/events', createEventRouter(eventController, requireAuth, requireAdmin));
 
   app.use(errorHandler);
 
