@@ -9,21 +9,25 @@ interface AddSeatsModalProps {
 }
 
 export function AddSeatsModal({ event, onConfirm, onClose }: AddSeatsModalProps) {
-  const [seats, setSeats] = useState(25);
+  const [seatsInput, setSeatsInput] = useState('25');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const trimmed = seatsInput.trim();
+  const parsedSeats = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+  const isValidSeats = Number.isInteger(parsedSeats) && parsedSeats >= 1;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!Number.isInteger(seats) || seats < 1) {
+    if (!isValidSeats) {
       setError('Seats to add must be a whole number of at least 1.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await onConfirm(event.id, seats);
+      await onConfirm(event.id, parsedSeats);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add seats');
@@ -57,15 +61,18 @@ export function AddSeatsModal({ event, onConfirm, onClose }: AddSeatsModalProps)
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
           <div className="flex gap-2">
             {[10, 25, 50, 100].map((preset) => (
               <button
                 key={preset}
                 type="button"
-                onClick={() => setSeats(preset)}
+                onClick={() => {
+                  setError(null);
+                  setSeatsInput(String(preset));
+                }}
                 className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition ${
-                  seats === preset
+                  parsedSeats === preset
                     ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
                     : 'border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
                 }`}
@@ -76,15 +83,22 @@ export function AddSeatsModal({ event, onConfirm, onClose }: AddSeatsModalProps)
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label
+              htmlFor="seats-to-add"
+              className="mb-1 block text-xs font-medium text-slate-300"
+            >
               Seats to Add
             </label>
             <input
+              id="seats-to-add"
               type="number"
               min={1}
               step={1}
-              value={seats}
-              onChange={(e) => setSeats(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+              value={seatsInput}
+              onChange={(e) => {
+                setError(null);
+                setSeatsInput(e.target.value);
+              }}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-base font-semibold text-white focus:border-emerald-500 focus:outline-none"
             />
           </div>

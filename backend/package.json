@@ -16,7 +16,6 @@
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "event-ticket-booking-system": "file:..",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2"
   },

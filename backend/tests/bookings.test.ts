@@ -141,6 +141,51 @@ describe('Bookings & Seat Management API', () => {
 
       expect(res.status).toBe(404);
     });
+
+    it('prevents overselling when concurrent booking requests race for limited seats', async () => {
+      const scarceRes = await request(ctx.app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'RACE-01',
+          name: 'Intimate Acoustic Set',
+          venue: 'Studio B',
+          category: 'concert',
+          dateTime: futureIso(12),
+          ticketPrice: 40,
+          seatsAvailable: 5
+        });
+      const scarceEventId = scarceRes.body.event.id;
+
+      const responses = await Promise.all([
+        request(ctx.app)
+          .post(`/api/events/${scarceEventId}/book`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ tickets: 2 }),
+        request(ctx.app)
+          .post(`/api/events/${scarceEventId}/book`)
+          .set('Authorization', `Bearer ${otherUserToken}`)
+          .send({ tickets: 2 }),
+        request(ctx.app)
+          .post(`/api/events/${scarceEventId}/book`)
+          .set('Authorization', `Bearer ${userToken}`)
+          .send({ tickets: 2 }),
+        request(ctx.app)
+          .post(`/api/events/${scarceEventId}/book`)
+          .set('Authorization', `Bearer ${otherUserToken}`)
+          .send({ tickets: 2 })
+      ]);
+
+      const successes = responses.filter((r) => r.status === 201);
+      const rejections = responses.filter((r) => r.status === 400);
+      expect(successes).toHaveLength(2);
+      expect(rejections).toHaveLength(2);
+
+      const finalEventRes = await request(ctx.app)
+        .get(`/api/events/${scarceEventId}`)
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(finalEventRes.body.event.seatsAvailable).toBe(1);
+    });
   });
 
   describe('POST /api/events/:id/add-seats', () => {

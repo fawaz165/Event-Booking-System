@@ -4,7 +4,7 @@
   "private": true,
   "description": "Full-stack Event Ticket Booking System built with TDD",
   "scripts": {
-    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
     "dev:backend": "npm run dev --prefix backend",
     "dev:frontend": "npm run dev --prefix frontend",
     "seed": "npm run seed --prefix backend",

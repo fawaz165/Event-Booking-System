@@ -40,4 +40,30 @@ describe('BookTicketsModal', () => {
     await userEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
     expect(onConfirm).toHaveBeenCalledWith(5, 3);
   });
+
+  it('allows clearing the ticket input temporarily while typing and validates empty submission', async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    render(
+      <BookTicketsModal
+        event={sampleEvent}
+        onConfirm={onConfirm}
+        onClose={vi.fn()}
+      />
+    );
+
+    const input = screen.getByLabelText(/number of tickets/i) as HTMLInputElement;
+    await userEvent.clear(input);
+    expect(input.value).toBe('');
+
+    await userEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByText(/between 1 and 5/i)).toBeInTheDocument();
+
+    await userEvent.type(input, '4');
+    expect(input.value).toBe('4');
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('$288.00');
+
+    await userEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    expect(onConfirm).toHaveBeenCalledWith(5, 4);
+  });
 });

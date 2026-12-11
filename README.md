@@ -142,7 +142,7 @@ npm run test:coverage --prefix backend
 npm run build
 ```
 
-See [docs/test-report.md](docs/test-report.md) for the full test breakdown and coverage metrics (**38 backend tests + 9 frontend tests = 47 passing tests**, **91.51% backend statement/line coverage**).
+See [docs/test-report.md](docs/test-report.md) for the full test breakdown and coverage metrics (**39/39 backend tests + 12/12 frontend tests = 51 passing tests**, with **91.56% statement/line coverage**, **83.52% branch coverage**, and **98.93% function coverage** on the backend).
 
 ---
 

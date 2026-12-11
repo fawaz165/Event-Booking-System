@@ -4,10 +4,10 @@
 
 | Suite | Framework | Test Files | Passed | Failed | Notes |
 | --- | --- | ---: | ---: | ---: | --- |
-| Backend API & Services | Vitest + Supertest + `node:sqlite` | 4 | 38 | 0 | Real file-backed temporary SQLite DB per suite |
-| Frontend React SPA | Vitest + React Testing Library + jsdom | 5 | 9 | 0 | Component & modal behavior tests |
+| Backend API & Services | Vitest + Supertest + `node:sqlite` | 4 | 39 | 0 | Real file-backed temporary SQLite DB per suite |
+| Frontend React SPA | Vitest + React Testing Library + jsdom | 7 | 12 | 0 | Component, modal, and API client behavior tests |
 | Live Browser E2E | Headless Chrome via CDP | 1 flow | Verified | 0 | Auth, search/filter, booking, cancellation, admin UI |
-| **Total** | | **9** | **47** | **0** | All builds (`tsc` & `vite build`) pass |
+| **Total** | | **11** | **51** | **0** | All builds (`tsc` & `vite build`) pass |
 
 ## Backend Test Results (`npm run test:coverage --prefix backend`)
 
@@ -27,10 +27,11 @@
   - Chronological upcoming-only listing by default and `?includePast=true` support
   - Multi-criteria search by `name`, `venue`, `category`, date range, and price range
   - Event updates preserving own `eventCode`, rejecting colliding `eventCode`, and delete/404 handling
-- `tests/bookings.test.ts` — **12 passed**
+- `tests/bookings.test.ts` — **13 passed**
   - Ticket booking decrements `seatsAvailable` and freezes historical `totalPrice` at booking time
   - Rejection of non-integer, zero, or negative ticket counts without mutating `seatsAvailable`
   - Rejection when requested tickets exceed `seatsAvailable` without mutating `seatsAvailable`
+  - Concurrent `Promise.all` booking race test confirming atomic transactions prevent overselling
   - Past-event booking rejection (`400`) and non-existent event handling (`404`)
   - Admin seat addition (`POST /api/events/:id/add-seats`), non-admin `403`, invalid count `400`
   - User-scoped `GET /api/bookings/me` with joined event metadata
@@ -41,17 +42,17 @@
   - Rejection of `:memory:` or empty SQLite paths
   - Health endpoint (`GET /api/health`)
   - Malformed JSON body handling (`400 INVALID_JSON`)
-  - Non-numeric route IDs and `minPrice > maxPrice` search validation
+  - Non-numeric route IDs, `minPrice > maxPrice`, and `startDate > endDate` search validation
   - Idempotent database seeding verification
 
 ### Backend V8 Code Coverage
 
 ```text
-All files          | 91.51% Stmts | 83.26% Branch | 98.93% Funcs | 91.51% Lines
+All files          | 91.56% Stmts | 83.52% Branch | 98.93% Funcs | 91.56% Lines
 src/app.ts         | 100%         | 100%          | 100%         | 100%
 src/routes/*       | 100%         | 100%          | 100%         | 100%
 src/repositories/* | 95.37%       | 81.35%        | 100%         | 95.37%
-src/services/*     | 91.39%       | 83.87%        | 100%         | 91.39%
+src/services/*     | 91.58%       | 84.53%        | 100%         | 91.58%
 src/utils/*        | 96.77%       | 93.75%        | 100%         | 96.77%
 ```
 
@@ -59,6 +60,8 @@ src/utils/*        | 96.77%       | 93.75%        | 100%         | 96.77%
 
 - `src/__tests__/AuthPage.test.tsx` — **2 passed** (Sign-in submission & registration mode switch)
 - `src/__tests__/EventCard.test.tsx` — **4 passed** (Details rendering, Sold Out disabled state, Past/Started disabled state, Admin-only controls)
-- `src/__tests__/BookTicketsModal.test.tsx` — **1 passed** (Quantity stepper live total calculation & booking submission)
+- `src/__tests__/BookTicketsModal.test.tsx` — **2 passed** (Quantity stepper live total calculation, clearable input while typing, and empty-submission validation)
+- `src/__tests__/AddSeatsModal.test.tsx` — **1 passed** (Clearable seats input while editing, empty-submission validation, and seat addition submission)
 - `src/__tests__/EventSearchBar.test.tsx` — **1 passed** (Category pill filter, keyword search, and reset callback)
 - `src/__tests__/MyBookingsPage.test.tsx` — **1 passed** (Cancel button rendered exclusively on confirmed upcoming bookings)
+- `src/__tests__/client.test.ts` — **1 passed** (Timezone-safe local-day bounds for `YYYY-MM-DD` `startDate`/`endDate` search query serialization)

@@ -47,6 +47,12 @@ describe('Backend Edge Cases, Database Guard, and Seed Idempotency', () => {
       .get('/api/events/search?minPrice=200&maxPrice=50')
       .set('Authorization', `Bearer ${userToken}`);
     expect(badPriceRange.status).toBe(400);
+
+    const badDateRange = await request(ctx.app)
+      .get('/api/events/search?startDate=2027-06-20T00:00:00.000Z&endDate=2027-06-10T00:00:00.000Z')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(badDateRange.status).toBe(400);
+    expect(badDateRange.body.error).toMatch(/startDate|endDate/i);
   });
 
   it('seeds admin, demo user, and sample events idempotently', async () => {

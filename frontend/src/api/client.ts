@@ -51,6 +51,19 @@ export interface AuthResponse {
   user: User;
 }
 
+function toDateBoundaryIso(value: string, endOfDay: boolean): string {
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const suffix = endOfDay ? 'T23:59:59.999' : 'T00:00:00.000';
+    return new Date(`${trimmed}${suffix}`).toISOString();
+  }
+  const date = new Date(trimmed);
+  if (endOfDay) {
+    date.setHours(23, 59, 59, 999);
+  }
+  return date.toISOString();
+}
+
 export const apiClient = {
   register(payload: { name: string; email: string; password: string }): Promise<AuthResponse> {
     return requestJson<AuthResponse>('/auth/register', {
@@ -84,12 +97,10 @@ export const apiClient = {
       searchParams.set('category', params.category);
     }
     if (params.startDate) {
-      searchParams.set('startDate', new Date(params.startDate).toISOString());
+      searchParams.set('startDate', toDateBoundaryIso(params.startDate, false));
     }
     if (params.endDate) {
-      const end = new Date(params.endDate);
-      end.setHours(23, 59, 59, 999);
-      searchParams.set('endDate', end.toISOString());
+      searchParams.set('endDate', toDateBoundaryIso(params.endDate, true));
     }
     if (params.minPrice?.trim()) searchParams.set('minPrice', params.minPrice.trim());
     if (params.maxPrice?.trim()) searchParams.set('maxPrice', params.maxPrice.trim());

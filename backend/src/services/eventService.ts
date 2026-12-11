@@ -107,6 +107,14 @@ export class EventService {
     }
 
     if (
+      filters.startDate &&
+      filters.endDate &&
+      filters.startDate > filters.endDate
+    ) {
+      throw new BadRequestError('startDate cannot be after endDate');
+    }
+
+    if (
       filters.minPrice !== undefined &&
       filters.maxPrice !== undefined &&
       filters.minPrice > filters.maxPrice

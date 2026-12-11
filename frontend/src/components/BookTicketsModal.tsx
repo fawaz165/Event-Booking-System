@@ -9,24 +9,29 @@ interface BookTicketsModalProps {
 }
 
 export function BookTicketsModal({ event, onConfirm, onClose }: BookTicketsModalProps) {
-  const [tickets, setTickets] = useState(1);
+  const [ticketsInput, setTicketsInput] = useState('1');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const maxSeats = event.seatsAvailable;
-  const total = (event.ticketPrice * tickets).toFixed(2);
+  const trimmed = ticketsInput.trim();
+  const parsedTickets = /^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN;
+  const isValidCount =
+    Number.isInteger(parsedTickets) && parsedTickets >= 1 && parsedTickets <= maxSeats;
+  const stepperCount = Number.isInteger(parsedTickets) ? parsedTickets : 1;
+  const total = isValidCount ? (event.ticketPrice * parsedTickets).toFixed(2) : '0.00';
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!Number.isInteger(tickets) || tickets < 1 || tickets > maxSeats) {
+    if (!isValidCount) {
       setError(`Please select between 1 and ${maxSeats} tickets.`);
       return;
     }
 
     setSubmitting(true);
     try {
-      await onConfirm(event.id, tickets);
+      await onConfirm(event.id, parsedTickets);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete booking');
@@ -61,7 +66,7 @@ export function BookTicketsModal({ event, onConfirm, onClose }: BookTicketsModal
           </button>
         </div>
 
-        <form onSubmit={handleConfirm} className="mt-6 space-y-5">
+        <form onSubmit={handleConfirm} noValidate className="mt-6 space-y-5">
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
             <div className="flex items-center justify-between text-sm">
               <span className="text-slate-400">Price per ticket</span>
@@ -84,8 +89,11 @@ export function BookTicketsModal({ event, onConfirm, onClose }: BookTicketsModal
               <button
                 type="button"
                 aria-label="Decrease tickets"
-                onClick={() => setTickets((t) => Math.max(1, t - 1))}
-                disabled={tickets <= 1}
+                onClick={() => {
+                  setError(null);
+                  setTicketsInput(String(Math.max(1, stepperCount - 1)));
+                }}
+                disabled={stepperCount <= 1}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white transition hover:bg-slate-700 disabled:opacity-40"
               >
                 <Minus className="h-4 w-4" />
@@ -96,12 +104,11 @@ export function BookTicketsModal({ event, onConfirm, onClose }: BookTicketsModal
                 type="number"
                 min={1}
                 max={maxSeats}
-                value={tickets}
+                step={1}
+                value={ticketsInput}
                 onChange={(e) => {
-                  const val = Number(e.target.value);
-                  if (Number.isFinite(val)) {
-                    setTickets(Math.max(1, Math.min(maxSeats, Math.floor(val))));
-                  }
+                  setError(null);
+                  setTicketsInput(e.target.value);
                 }}
                 className="h-11 w-full rounded-xl border border-slate-700 bg-slate-950 text-center text-lg font-bold text-white focus:border-indigo-500 focus:outline-none"
               />
@@ -109,8 +116,11 @@ export function BookTicketsModal({ event, onConfirm, onClose }: BookTicketsModal
               <button
                 type="button"
                 aria-label="Increase tickets"
-                onClick={() => setTickets((t) => Math.min(maxSeats, t + 1))}
-                disabled={tickets >= maxSeats}
+                onClick={() => {
+                  setError(null);
+                  setTicketsInput(String(Math.min(maxSeats, stepperCount + 1)));
+                }}
+                disabled={stepperCount >= maxSeats}
                 className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white transition hover:bg-slate-700 disabled:opacity-40"
               >
                 <Plus className="h-4 w-4" />

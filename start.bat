@@ -18,7 +18,7 @@ if errorlevel 1 (
 
 if not exist "backend\node_modules" (
   echo Installing backend dependencies...
-  call npm install --prefix backend
+  pushd backend && call npm install && popd
   if errorlevel 1 (
     echo [ERROR] Failed to install backend dependencies.
     pause
@@ -28,7 +28,7 @@ if not exist "backend\node_modules" (
 
 if not exist "frontend\node_modules" (
   echo Installing frontend dependencies...
-  call npm install --prefix frontend
+  pushd frontend && call npm install && popd
   if errorlevel 1 (
     echo [ERROR] Failed to install frontend dependencies.
     pause
