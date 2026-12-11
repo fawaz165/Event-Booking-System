@@ -29,13 +29,13 @@ describe('BookTicketsModal', () => {
       />
     );
 
-    expect(screen.getByText('$72.00')).toBeInTheDocument();
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('$72.00');
 
     const plusBtn = screen.getByRole('button', { name: /increase tickets/i });
     await userEvent.click(plusBtn);
     await userEvent.click(plusBtn);
 
-    expect(screen.getByText('$216.00')).toBeInTheDocument();
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('$216.00');
 
     await userEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
     expect(onConfirm).toHaveBeenCalledWith(5, 3);

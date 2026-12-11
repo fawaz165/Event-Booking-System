@@ -27,7 +27,7 @@ describe('AuthPage', () => {
     onRegister.mockResolvedValue(undefined);
     render(<AuthPage onLogin={onLogin} onRegister={onRegister} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /create account/i }));
+    await userEvent.click(screen.getByRole('tab', { name: /create account/i }));
     await userEvent.type(screen.getByLabelText(/full name/i), 'Maya Lin');
     await userEvent.type(screen.getByLabelText(/email/i), 'maya@example.com');
     await userEvent.type(screen.getByLabelText(/password/i), 'SecurePass123');
