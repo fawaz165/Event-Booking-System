@@ -21,7 +21,7 @@ A full-stack **Event Ticket Booking System** built with **Test-Driven Developmen
   - **Atomic Seat Inventory & Cancellation**: Booking and cancellation run inside `BEGIN IMMEDIATE` SQLite transactions. Only the booking owner can cancel before the event starts, restoring seats and blocking duplicate cancellations (`409 Conflict`).
 
 ### Frontend SPA (`React + Tailwind CSS`)
-- **Authentication Screen**: Clean Sign In / Create Account flow with 1-click demo credential fillers for both Attendee and Admin accounts.
+- **Authentication Screen**: Clean Sign In / Create Account flow with development-only 1-click demo credential fillers for Attendee and Admin accounts.
 - **Upcoming Events Dashboard**: Responsive card grid with category accents, seat availability warnings, and disabled **Sold Out** / **Event Started** booking buttons.
 - **Multi-Criteria Live Search & Filtering**: Filter by keyword (name/venue/code), category (`concert`, `conference`, `sports`, `theatre`), venue, date range, and price range.
 - **Interactive Booking Modal**: Quantity stepper with live total calculation and instant seat count updates.
@@ -65,7 +65,7 @@ A full-stack **Event Ticket Booking System** built with **Test-Driven Developmen
 ## Local Setup & Running Instructions
 
 ### Prerequisites
-- **Node.js v22.5+** (uses Node's built-in `node:sqlite` `DatabaseSync` module; verified on Node `v22.16.0`)
+- **Node.js v22.13+** (uses Node's built-in `node:sqlite` `DatabaseSync` module; verified on Node `v22.16.0`)
 - **npm 10+**
 
 ### Quick Start on Windows
@@ -79,16 +79,19 @@ npm run install:all
 *(Or install individually with `npm install --prefix backend` and `npm install --prefix frontend`.)*
 
 ### 2. Configure Environment (Optional)
-Default values work out of the box. To customize, copy `backend/.env.example` to `backend/.env`:
+Development defaults work out of the box. To customize, copy `backend/.env.example` to `backend/.env`:
 ```env
 PORT=4000
-JWT_SECRET=change-this-in-production-super-secret-key
+NODE_ENV=development
+JWT_SECRET=replace-with-a-random-secret-at-least-32-characters
 DATABASE_PATH=./data/events.db
 CORS_ORIGIN=http://localhost:5173
+INITIAL_ADMIN_EMAIL=
+INITIAL_ADMIN_PASSWORD=
 ```
 
 ### 3. Seed & Start the Backend API
-The backend automatically initializes the SQLite database file and runs idempotent seeding on startup (you can also run `npm run seed` manually):
+The backend automatically initializes the SQLite database file and idempotently seeds local demo accounts and sample events on startup (you can also run `npm run seed` manually):
 ```bash
 npm run dev:backend
 ```
@@ -101,7 +104,41 @@ npm run dev:frontend
 ```
 Open `http://localhost:5173` in your browser (Vite proxies `/api/*` requests to `http://localhost:4000`).
 
-### Demo Credentials (Seeded Automatically)
+## Railway Production Deployment
+
+Deploy the existing backend and frontend as separate Railway services from this repository.
+
+### Backend service
+
+- Set the service root directory to `backend`.
+- Use `npm run build` as the build command and `npm start` as the start command.
+- Use Node.js 22.13 or later (enforced by the backend package engine requirement).
+- Attach a persistent Railway Volume mounted at `/app/data`; SQLite, including its WAL files, must remain on persistent storage. Keep the backend to one replica when using this file-backed database.
+- Set these service variables in Railway (do not commit production values):
+
+| Variable | Production value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | A randomly generated secret with at least 32 characters |
+| `DATABASE_PATH` | `/app/data/events.db` |
+| `CORS_ORIGIN` | The exact public origin of the frontend, e.g. `https://your-frontend.up.railway.app` |
+| `INITIAL_ADMIN_EMAIL` | Email for the first production admin |
+| `INITIAL_ADMIN_PASSWORD` | A unique, strong password for the first production admin |
+| `PORT` | Provided by Railway |
+
+On a new database, both `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` are required to create the first admin. Once an admin exists, restarts do not change its password or create another admin; the initial-admin variables may then be removed. Production startup still seeds sample events, but never seeds the documented local demo accounts. Use a fresh production volume rather than reusing a development database, since existing accounts are preserved. The JWT secret is validated before the database is opened and is never logged.
+
+### Frontend service
+
+- Set the service root directory to `frontend`.
+- Use `npm run build` as the build command.
+- Use `npx serve -s dist -l tcp://0.0.0.0:$PORT` as the start command to serve the built SPA.
+- Set `VITE_API_URL` to the backend's public URL ending in `/api` (for example, `https://your-backend.up.railway.app/api`) as a build-time variable.
+- Set the backend's `CORS_ORIGIN` to the frontend's exact public origin.
+
+Use the Railway-generated HTTPS domains or custom domains for both services. Do not copy the development JWT fallback or local demo credentials into production settings.
+
+### Development Demo Credentials (local only; never seeded in production)
 | Role | Email | Password |
 | --- | --- | --- |
 | **Admin** | `admin@eventpass.dev` | `Admin@1234` |

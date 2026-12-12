@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import request from 'supertest';
 import { openDatabase } from '../src/db/database.js';
 import { seedDatabase } from '../src/db/seed.js';
+import { UserRepository } from '../src/repositories/userRepository.js';
 import { createTestContext, type TestContext } from './helpers/testDb.js';
 
 describe('Backend Edge Cases, Database Guard, and Seed Idempotency', () => {
@@ -14,6 +15,7 @@ describe('Backend Edge Cases, Database Guard, and Seed Idempotency', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     ctx.cleanup();
   });
 
@@ -71,5 +73,64 @@ describe('Backend Edge Cases, Database Guard, and Seed Idempotency', () => {
     expect(eventsRes.status).toBe(200);
     expect(eventsRes.body.events).toHaveLength(1);
     expect(eventsRes.body.events[0].eventCode).toBe('CONC-2027-NY');
+  });
+
+  it('creates only the configured production admin and preserves its password across restarts', async () => {
+    const options = {
+      isProduction: true,
+      initialAdminEmail: 'ops@example.com',
+      initialAdminPassword: 'InitialStrongPass123!'
+    };
+    await seedDatabase(ctx.db, options);
+    await seedDatabase(ctx.db, { ...options, initialAdminPassword: 'ChangedPassword123!' });
+
+    const userRepo = new UserRepository(ctx.db);
+    expect(userRepo.hasAdmin()).toBe(true);
+    expect(userRepo.findByEmail('ops@example.com')?.passwordHash).not.toBe(
+      options.initialAdminPassword
+    );
+    expect(userRepo.findByEmail('admin@eventpass.dev')).toBeNull();
+    expect(userRepo.findByEmail('alex@eventpass.dev')).toBeNull();
+
+    const originalPasswordLogin = await request(ctx.app)
+      .post('/api/auth/login')
+      .send({ email: options.initialAdminEmail, password: options.initialAdminPassword });
+    const changedPasswordLogin = await request(ctx.app)
+      .post('/api/auth/login')
+      .send({ email: options.initialAdminEmail, password: 'ChangedPassword123!' });
+
+    expect(originalPasswordLogin.status).toBe(200);
+    expect(originalPasswordLogin.body.user.role).toBe('admin');
+    expect(changedPasswordLogin.status).toBe(401);
+
+    const eventsRes = await request(ctx.app)
+      .get('/api/events/search?q=Beacon')
+      .set('Authorization', `Bearer ${originalPasswordLogin.body.token}`);
+    expect(eventsRes.status).toBe(200);
+    expect(eventsRes.body.events).toHaveLength(1);
+  });
+
+  it('requires initial admin credentials only when production has no admin', async () => {
+    await expect(seedDatabase(ctx.db, { isProduction: true })).rejects.toThrow(
+      /INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD/
+    );
+
+    await ctx.createAdminAndToken();
+    await expect(seedDatabase(ctx.db, { isProduction: true })).resolves.toBeUndefined();
+  });
+
+  it('uses production seeding rules when called without explicit options', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('JWT_SECRET', 'production-test-jwt-secret-with-at-least-32-characters');
+    vi.stubEnv('INITIAL_ADMIN_EMAIL', 'configured@example.com');
+    vi.stubEnv('INITIAL_ADMIN_PASSWORD', 'ConfiguredAdminPassword123!');
+
+    await seedDatabase(ctx.db);
+
+    const userRepo = new UserRepository(ctx.db);
+    expect(userRepo.hasAdmin()).toBe(true);
+    expect(userRepo.findByEmail('configured@example.com')).not.toBeNull();
+    expect(userRepo.findByEmail('admin@eventpass.dev')).toBeNull();
+    expect(userRepo.findByEmail('alex@eventpass.dev')).toBeNull();
   });
 });

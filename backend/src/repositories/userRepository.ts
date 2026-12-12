@@ -45,6 +45,13 @@ export class UserRepository {
     return row ? mapUserRow(row) : null;
   }
 
+  hasAdmin(): boolean {
+    const row = this.db
+      .prepare('SELECT 1 AS found FROM users WHERE role = ? LIMIT 1')
+      .get('admin');
+    return row !== undefined;
+  }
+
   create(params: {
     name: string;
     email: string;

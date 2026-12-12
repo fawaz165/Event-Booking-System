@@ -10,6 +10,23 @@ describe('AuthPage', () => {
   beforeEach(() => {
     onLogin.mockReset();
     onRegister.mockReset();
+    vi.unstubAllEnvs();
+  });
+
+  it('shows demo credential autofill controls outside production', () => {
+    render(<AuthPage onLogin={onLogin} onRegister={onRegister} />);
+
+    expect(screen.getByText('Quick Demo Credentials')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /fill attendee demo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /fill admin demo/i })).toBeInTheDocument();
+  });
+
+  it('hides demo credential autofill controls in production', () => {
+    vi.stubEnv('PROD', true);
+    render(<AuthPage onLogin={onLogin} onRegister={onRegister} />);
+
+    expect(screen.queryByText('Quick Demo Credentials')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /fill .* demo/i })).not.toBeInTheDocument();
   });
 
   it('submits login credentials when in sign-in mode', async () => {

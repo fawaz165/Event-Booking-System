@@ -192,29 +192,31 @@ export function AuthPage({ onLogin, onRegister }: AuthPageProps) {
             </button>
           </form>
 
-          <div className="mt-7 border-t border-slate-800 pt-5">
-            <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-500">
-              Quick Demo Credentials
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => fillDemo('alex@eventpass.dev', 'User@1234')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-indigo-500/40 hover:text-white"
-              >
-                <UserCheck className="h-3.5 w-3.5 text-indigo-400" />
-                Fill Attendee Demo
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('admin@eventpass.dev', 'Admin@1234')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/40 hover:text-white"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
-                Fill Admin Demo
-              </button>
+          {!import.meta.env.PROD && (
+            <div className="mt-7 border-t border-slate-800 pt-5">
+              <p className="mb-2.5 text-xs font-medium uppercase tracking-wider text-slate-500">
+                Quick Demo Credentials
+              </p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => fillDemo('alex@eventpass.dev', 'User@1234')}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-indigo-500/40 hover:text-white"
+                >
+                  <UserCheck className="h-3.5 w-3.5 text-indigo-400" />
+                  Fill Attendee Demo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fillDemo('admin@eventpass.dev', 'Admin@1234')}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-amber-500/40 hover:text-white"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
+                  Fill Admin Demo
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

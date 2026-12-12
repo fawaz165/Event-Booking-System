@@ -4,6 +4,7 @@ import { openDatabase } from './database.js';
 import { loadEnv } from '../config/env.js';
 import { UserRepository } from '../repositories/userRepository.js';
 import { EventRepository } from '../repositories/eventRepository.js';
+import { requireNonEmptyString, validateEmail } from '../utils/validation.js';
 
 function daysFromNowIso(days: number, hourUtc = 19): string {
   const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -11,33 +12,70 @@ function daysFromNowIso(days: number, hourUtc = 19): string {
   return date.toISOString();
 }
 
+interface SeedOptions {
+  isProduction?: boolean;
+  initialAdminEmail?: string;
+  initialAdminPassword?: string;
+}
+
 /**
- * Idempotently seeds default admin, demo attendee, and curated sample events.
+ * Seeds development demo accounts, the initial production admin, and sample events idempotently.
  */
-export async function seedDatabase(db: DatabaseSync): Promise<void> {
+export async function seedDatabase(
+  db: DatabaseSync,
+  options: SeedOptions = loadEnv()
+): Promise<void> {
   const userRepo = new UserRepository(db);
   const eventRepo = new EventRepository(db);
 
-  const adminEmail = 'admin@eventpass.dev';
-  if (!userRepo.findByEmail(adminEmail)) {
-    const passwordHash = await bcrypt.hash('Admin@1234', 10);
-    userRepo.create({
-      name: 'EventPass Admin',
-      email: adminEmail,
-      passwordHash,
-      role: 'admin'
-    });
-  }
+  if (options.isProduction) {
+    if (!userRepo.hasAdmin()) {
+      if (!options.initialAdminEmail || !options.initialAdminPassword) {
+        throw new Error(
+          'INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD are required until a production admin exists.'
+        );
+      }
 
-  const demoEmail = 'alex@eventpass.dev';
-  if (!userRepo.findByEmail(demoEmail)) {
-    const passwordHash = await bcrypt.hash('User@1234', 10);
-    userRepo.create({
-      name: 'Alex Rivera',
-      email: demoEmail,
-      passwordHash,
-      role: 'user'
-    });
+      const email = validateEmail(options.initialAdminEmail);
+      const password = requireNonEmptyString(
+        options.initialAdminPassword,
+        'Initial admin password',
+        6
+      );
+      if (userRepo.findByEmail(email)) {
+        throw new Error('INITIAL_ADMIN_EMAIL is already registered to a non-admin account.');
+      }
+
+      const passwordHash = await bcrypt.hash(password, 10);
+      userRepo.create({
+        name: 'EventPass Admin',
+        email,
+        passwordHash,
+        role: 'admin'
+      });
+    }
+  } else {
+    const adminEmail = 'admin@eventpass.dev';
+    if (!userRepo.findByEmail(adminEmail)) {
+      const passwordHash = await bcrypt.hash('Admin@1234', 10);
+      userRepo.create({
+        name: 'EventPass Admin',
+        email: adminEmail,
+        passwordHash,
+        role: 'admin'
+      });
+    }
+
+    const demoEmail = 'alex@eventpass.dev';
+    if (!userRepo.findByEmail(demoEmail)) {
+      const passwordHash = await bcrypt.hash('User@1234', 10);
+      userRepo.create({
+        name: 'Alex Rivera',
+        email: demoEmail,
+        passwordHash,
+        role: 'user'
+      });
+    }
   }
 
   const sampleEvents = [
@@ -112,7 +150,7 @@ const isDirectRun =
 if (isDirectRun) {
   const env = loadEnv();
   const db = openDatabase(env.databasePath);
-  seedDatabase(db)
+  seedDatabase(db, env)
     .then(() => {
       console.log(`Database seeded successfully at ${env.databasePath}`);
       db.close();

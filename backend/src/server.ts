@@ -7,7 +7,7 @@ async function bootstrap(): Promise<void> {
   const env = loadEnv();
   const db = openDatabase(env.databasePath);
 
-  await seedDatabase(db);
+  await seedDatabase(db, env);
 
   const app = createApp({
     db,
