@@ -171,6 +171,7 @@ See [docs/test-report.md](docs/test-report.md) for the full test breakdown and c
 ## My AI Usage
 
 ### AI Tools Used
+- **ChatGPT**: The original assessment conversation is linked in [`prompts/chatgpt-share-links.txt`](prompts/chatgpt-share-links.txt) for reference. No conversation history is reproduced or summarized in this repository.
 - **Antigravity (Gemini)**: Used as an interactive pair-programming and engineering assistant across the full development lifecycle.
 
 ### How I Used AI
